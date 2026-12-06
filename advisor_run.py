@@ -1,6 +1,6 @@
 import os
-import re
 import json
+import urllib.parse
 import requests
 import yfinance as yf
 import numpy as np
@@ -10,18 +10,11 @@ from datetime import datetime, timezone, timedelta
 import warnings
 warnings.filterwarnings('ignore')
 
-raw_token   = os.environ.get("TG_TOKEN", "")
-raw_chat_id = os.environ.get("TG_CHAT_ID", "")
-
-m_tok  = re.search(r'\d{6,15}:[A-Za-z0-9_-]{30,50}', raw_token)
-m_chat = re.search(r'-?\d{5,15}', raw_chat_id)
-
 TG_TOKEN     = "9056437419:AAH8VdmsSuKPJrwg_BeBt5QFQ9PghGL0FHM"
-TG_CHAT_ID   = "123456789"
+TG_CHAT_ID   = "5105361319"
 ACCOUNT_SIZE = 10000.0
 MAX_LEVERAGE = 5.0
 STATE_FILE   = "prop_advisor_state.json"
-
 
 PROP_UNIVERSE = [
     'BTC-USD', 'ETH-USD', 'SOL-USD', 'BNB-USD', 'ADA-USD',
@@ -44,17 +37,18 @@ def build_e8():
 
 E8_CODEBOOK = build_e8()
 
+def tg_url(method):
+    clean_tok = "".join(TG_TOKEN.split())
+    return "https://telegram.org" + urllib.parse.quote(clean_tok, safe=":-_") + "/" + method
+
 def send_telegram(text):
     print(text)
-    if not TG_TOKEN:
-        print(f"ОШИБКА СЕКРЕТА TG_TOKEN: длина={len(raw_token)}, двоеточие={':' in raw_token}")
+    clean_id = "".join(str(TG_CHAT_ID).split())
+    if not clean_id or "ВСТАВЬТЕ" in clean_id:
+        print("ОШИБКА: впишите ваш цифровой ID от @userinfobot в переменную TG_CHAT_ID!")
         return
-    if not TG_CHAT_ID:
-        print(f"ОШИБКА СЕКРЕТА TG_CHAT_ID: длина={len(raw_chat_id)}")
-        return
-    url = f"https://telegram.org{TG_TOKEN}/sendMessage"
-    r = requests.post(url, json={"chat_id": TG_CHAT_ID, "text": text}, timeout=10)
-    print("Ответ Telegram API:", r.status_code, r.text)
+    r = requests.post(tg_url("sendMessage"), json={"chat_id": clean_id, "text": text}, timeout=10)
+    print("Telegram status:", r.status_code, r.text)
 
 def load_state():
     if os.path.exists(STATE_FILE):
@@ -75,15 +69,15 @@ def save_state(st):
         json.dump(st, f, indent=2, ensure_ascii=False)
 
 def check_commands(st):
-    if not TG_TOKEN or not TG_CHAT_ID:
+    clean_id = "".join(str(TG_CHAT_ID).split())
+    if not clean_id or "ВСТАВЬТЕ" in clean_id:
         return st
-    url = f"https://telegram.org{TG_TOKEN}/getUpdates"
     try:
-        resp = requests.get(url, params={"offset": st["last_update_id"] + 1}, timeout=8).json()
+        resp = requests.get(tg_url("getUpdates"), params={"offset": st["last_update_id"] + 1}, timeout=8).json()
         for upd in resp.get("result", []):
             st["last_update_id"] = upd["update_id"]
             msg = upd.get("message", {})
-            if str(msg.get("chat", {}).get("id")) != str(TG_CHAT_ID):
+            if str(msg.get("chat", {}).get("id")) != clean_id:
                 continue
             txt = msg.get("text", "").strip()
             if txt.startswith("/bal "):
