@@ -16,11 +16,12 @@ raw_chat_id = os.environ.get("TG_CHAT_ID", "")
 m_tok  = re.search(r'\d{6,15}:[A-Za-z0-9_-]{30,50}', raw_token)
 m_chat = re.search(r'-?\d{5,15}', raw_chat_id)
 
-TG_TOKEN     = m_tok.group(0) if m_tok else ""
-TG_CHAT_ID   = m_chat.group(0) if m_chat else ""
+TG_TOKEN     = "9056437419:AAH8VdmsSuKPJrwg_BeBt5QFQ9PghGL0FHM"
+TG_CHAT_ID   = "123456789"
 ACCOUNT_SIZE = 10000.0
 MAX_LEVERAGE = 5.0
 STATE_FILE   = "prop_advisor_state.json"
+
 
 PROP_UNIVERSE = [
     'BTC-USD', 'ETH-USD', 'SOL-USD', 'BNB-USD', 'ADA-USD',
