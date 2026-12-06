@@ -1,0 +1,28 @@
+name: Quant Prop Advisor 24/7
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-advisor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install yfinance numpy pandas requests
+      - env:
+          TG_TOKEN: ${{ secrets.TG_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
+        run: python advisor_run.py
+      - run: |
+          git config user.name "QuantBot"
+          git config user.email "bot@https://github.com"
+          git add prop_advisor_state.json || true
+          git commit -m "Update state" || exit 0
+          git push
