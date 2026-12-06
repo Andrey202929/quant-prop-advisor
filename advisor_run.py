@@ -22,7 +22,6 @@ ACCOUNT_SIZE = 10000.0
 MAX_LEVERAGE = 5.0
 STATE_FILE   = "prop_advisor_state.json"
 
-
 PROP_UNIVERSE = [
     'BTC-USD', 'ETH-USD', 'SOL-USD', 'BNB-USD', 'ADA-USD',
     'AVAX-USD', 'DOGE-USD', 'TRX-USD', 'ETC-USD', 'HBAR-USD'
@@ -46,10 +45,15 @@ E8_CODEBOOK = build_e8()
 
 def send_telegram(text):
     print(text)
-    if not TG_TOKEN or not TG_CHAT_ID:
+    if not TG_TOKEN:
+        print(f"ОШИБКА СЕКРЕТА TG_TOKEN: длина={len(raw_token)}, двоеточие={':' in raw_token}")
+        return
+    if not TG_CHAT_ID:
+        print(f"ОШИБКА СЕКРЕТА TG_CHAT_ID: длина={len(raw_chat_id)}")
         return
     url = f"https://telegram.org{TG_TOKEN}/sendMessage"
-    requests.post(url, json={"chat_id": TG_CHAT_ID, "text": text}, timeout=10)
+    r = requests.post(url, json={"chat_id": TG_CHAT_ID, "text": text}, timeout=10)
+    print("Ответ Telegram API:", r.status_code, r.text)
 
 def load_state():
     if os.path.exists(STATE_FILE):
@@ -202,5 +206,4 @@ def main():
 
     save_state(st)
 
-if __name__ == "__main__":
-    main()
+main()
